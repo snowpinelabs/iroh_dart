@@ -18,8 +18,8 @@
 import Foundation
 import PackageDescription
 
-let version = "1.5.0"
-let checksum = "6c20a8649b5887f45af972b4ed632ea7b3b3db4316f4b5fffcbd314d3be0c6c6"
+let version = "1.6.0"
+let checksum = "fe86de46736bb44001b15f1e0eaf075c7ddb44c18bf6c7e6171f5fa3ec831c33"
 
 let localFramework = "Frameworks/irohdart_ffi.xcframework"
 let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
