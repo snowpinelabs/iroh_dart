@@ -166,6 +166,14 @@ final class RelayUrl {
   factory RelayUrl.parse(String url) =>
       RelayUrl._(_mapKeyErrors(() => ffi.relayUrlParse(url: url)));
 
+  /// The canonical form of this URL that the relay handshake signs (iroh 1.6). Different spellings
+  /// of the same relay server give the same text: `ws` and `wss` become `http` and `https`, and
+  /// iroh removes the default port, the user name and password, the query, the fragment, and a
+  /// trailing dot of the domain. The path ends with `/`. Use it to compare relay URLs, not to
+  /// connect. It is `null` for a scheme other than http, https, ws, or wss, or for a host that is
+  /// not valid.
+  String? get signatureCanonical => _mapKeyErrors(() => ffi.relayUrlSignatureCanonical(url: value));
+
   @override
   bool operator ==(Object other) => other is RelayUrl && other.value == value;
 

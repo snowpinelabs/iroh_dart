@@ -108,6 +108,15 @@ pub fn relay_url_parse(url: String) -> Result<String> {
     Ok(RelayUrl::from_str(&url)?.to_string())
 }
 
+/// Returns the canonical form of a relay URL that the relay handshake signs (iroh 1.6).
+/// Different spellings of the same relay give the same text. Returns `None` if the URL has a
+/// scheme other than http, https, ws, or wss, or if its host is not valid. Returns an error if the
+/// string is not a valid URL.
+#[frb(sync)]
+pub fn relay_url_signature_canonical(url: String) -> Result<Option<String>> {
+    Ok(RelayUrl::from_str(&url)?.signature_canonical())
+}
+
 // --- EndpointAddr ---
 
 /// The wire form of an [`EndpointAddr`]: the endpoint ID, its relay URLs, and its direct IP socket

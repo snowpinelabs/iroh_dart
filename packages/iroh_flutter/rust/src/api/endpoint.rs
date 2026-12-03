@@ -45,12 +45,36 @@ pub(crate) fn map_relay_mode(kind: i32, custom: Vec<String>) -> Result<RelayMode
     })
 }
 
+/// A version of the relay protocol. The endpoint offers the versions at or above its minimum
+/// version to each relay server (iroh 1.6). The variants are in order from oldest to newest.
+pub enum RelayProtocolVersion {
+    /// Version 1. It is the oldest version that iroh supports.
+    V1,
+    /// Version 2 (iroh 0.98).
+    V2,
+    /// Version 3 (iroh-relay 1.6). The handshake signature also covers the relay URL. Thus a
+    /// malicious relay server cannot use the signature again to disconnect the endpoint from a
+    /// different relay server.
+    V3,
+}
+
+impl From<RelayProtocolVersion> for iroh::RelayProtocolVersion {
+    fn from(version: RelayProtocolVersion) -> Self {
+        match version {
+            RelayProtocolVersion::V1 => Self::V1,
+            RelayProtocolVersion::V2 => Self::V2,
+            RelayProtocolVersion::V3 => Self::V3,
+        }
+    }
+}
+
 /// Binds a new endpoint with the `presets::N0` configuration. This preset supplies the DNS and
 /// pkarr address lookup, the relay servers, and the crypto provider.
 ///
 /// `relay_mode_kind` and `custom_relay_urls` replace the relay configuration. `alpns` sets the ALPN
 /// protocols that the endpoint accepts for inbound connections. If you give `secret_key`, it sets
 /// the identity of the endpoint. If you do not give it, iroh makes a random secret key.
+/// `min_relay_protocol_version` is the oldest relay protocol version that the endpoint offers.
 ///
 /// Returns an error if `relay_mode_kind` is not valid, if `secret_key` does not have 32 bytes, or
 /// if the bind fails.
@@ -60,6 +84,7 @@ pub async fn endpoint_bind(
     alpns: Vec<Vec<u8>>,
     relay_mode_kind: i32,
     custom_relay_urls: Vec<String>,
+    min_relay_protocol_version: RelayProtocolVersion,
 ) -> Result<Endpoint> {
     let relay_mode = map_relay_mode(relay_mode_kind, custom_relay_urls)?;
     let sk = match secret_key {
@@ -70,6 +95,7 @@ pub async fn endpoint_bind(
         .spawn(async move {
             let mut builder = IrohEndpoint::builder(presets::N0)
                 .relay_mode(relay_mode)
+                .min_relay_protocol_version(min_relay_protocol_version.into())
                 .alpns(alpns);
             if let Some(sk) = sk {
                 builder = builder.secret_key(sk);
@@ -209,6 +235,7 @@ impl Endpoint {
                         connected: s.is_connected(),
                         last_error: s.last_error().map(|e| e.to_string()),
                         auth_denied_reason: s.auth_denied_reason().map(str::to_string),
+                        protocol_incompatible: s.is_protocol_incompatible(),
                     })
                     .collect();
                 if sink.add(mapped).is_err() {

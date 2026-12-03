@@ -21,7 +21,7 @@ workspace:
 
 dev_dependencies:
   # Monorepo task runner for scripts and versions. Melos 7 and later use pub workspaces and no melos.yaml.
-  melos: ^8.9.0
+  melos: ^8.10.2
 
 # Melos configuration. Melos 7 and later read it from the `melos:` key in this file.
 melos:

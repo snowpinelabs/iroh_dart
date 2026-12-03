@@ -15,7 +15,7 @@ use iroh::endpoint::presets;
 use iroh::{Endpoint as IrohEndpoint, EndpointId, RelayUrl, SecretKey, TransportAddr};
 use n0_future::boxed::BoxStream;
 
-use crate::api::endpoint::{map_relay_mode, Endpoint};
+use crate::api::endpoint::{map_relay_mode, Endpoint, RelayProtocolVersion};
 use crate::api::key::{to_arr32, EndpointAddrParts};
 use crate::runtime::rt;
 
@@ -85,6 +85,7 @@ pub async fn endpoint_bind_with_address_lookup(
     alpns: Vec<Vec<u8>>,
     relay_mode_kind: i32,
     custom_relay_urls: Vec<String>,
+    min_relay_protocol_version: RelayProtocolVersion,
     resolve: impl Fn(Vec<u8>) -> DartFnFuture<Option<EndpointAddrParts>> + Send + Sync + 'static,
 ) -> Result<Endpoint> {
     let relay_mode = map_relay_mode(relay_mode_kind, custom_relay_urls)?;
@@ -99,6 +100,7 @@ pub async fn endpoint_bind_with_address_lookup(
         .spawn(async move {
             let mut builder = IrohEndpoint::builder(presets::N0)
                 .relay_mode(relay_mode)
+                .min_relay_protocol_version(min_relay_protocol_version.into())
                 .alpns(alpns)
                 .clear_address_lookup()
                 .address_lookup(lookup);

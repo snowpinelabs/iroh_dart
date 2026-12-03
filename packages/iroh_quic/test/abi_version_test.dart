@@ -12,9 +12,9 @@ void main() {
     await Iroh.init();
   });
 
-  test('native runtime initialises and reports ABI v5', () {
+  test('native runtime initialises and reports ABI v6', () {
     expect(Iroh.isInitialised, isTrue);
-    expect(Iroh.abiVersion, 5);
+    expect(Iroh.abiVersion, 6);
   });
 
   test('built against an iroh 1.x core', () {

@@ -10,6 +10,7 @@ final class RelayStatus {
     required this.connected,
     this.lastError,
     this.authDeniedReason,
+    this.isProtocolIncompatible = false,
   });
 
   /// The relay server URL.
@@ -26,11 +27,19 @@ final class RelayStatus {
   /// relay server is connected, if no attempt failed, or if the last failure had a different cause.
   final String? authDeniedReason;
 
+  /// Whether the relay server supports none of the relay protocol versions that this endpoint
+  /// offers: the versions at or above `minRelayProtocolVersion` of `Endpoint.bind`. Retries do
+  /// not usually correct this failure. Use a different relay server or a lower minimum version.
+  /// Relay servers report this failure from iroh-relay 1.6. Older relay servers report only a
+  /// general [lastError].
+  final bool isProtocolIncompatible;
+
   @override
   String toString() =>
       'RelayStatus($url, connected: $connected'
       '${lastError == null ? '' : ', error: $lastError'}'
-      '${authDeniedReason == null ? '' : ', authDenied: $authDeniedReason'})';
+      '${authDeniedReason == null ? '' : ', authDenied: $authDeniedReason'}'
+      '${isProtocolIncompatible ? ', protocolIncompatible' : ''})';
 }
 
 /// The ID of a network path in one `Connection`. It is the QUIC multipath path ID.
