@@ -63,6 +63,13 @@ String publicKeyFmtShort({required List<int> public}) =>
 String relayUrlParse({required String url}) =>
     RustLib.instance.api.crateApiKeyRelayUrlParse(url: url);
 
+/// Returns the canonical form of a relay URL that the relay handshake signs (iroh 1.6).
+/// Different spellings of the same relay give the same text. Returns `None` if the URL has a
+/// scheme other than http, https, ws, or wss, or if its host is not valid. Returns an error if the
+/// string is not a valid URL.
+String? relayUrlSignatureCanonical({required String url}) =>
+    RustLib.instance.api.crateApiKeyRelayUrlSignatureCanonical(url: url);
+
 /// Builds an iroh `EndpointAddr` from `parts` and reads it back through the iroh accessors.
 /// This function validates the endpoint ID, the relay URLs, and the socket addresses. It also
 /// shows that the construction and the accessors keep the data unchanged. Returns an error if a

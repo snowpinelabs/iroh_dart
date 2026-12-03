@@ -27,11 +27,13 @@ Future<Endpoint> endpointBindWithAddressLookup({
   required List<Uint8List> alpns,
   required int relayModeKind,
   required List<String> customRelayUrls,
+  required RelayProtocolVersion minRelayProtocolVersion,
   required FutureOr<EndpointAddrParts?> Function(Uint8List) resolve,
 }) => RustLib.instance.api.crateApiAddressLookupEndpointBindWithAddressLookup(
   secretKey: secretKey,
   alpns: alpns,
   relayModeKind: relayModeKind,
   customRelayUrls: customRelayUrls,
+  minRelayProtocolVersion: minRelayProtocolVersion,
   resolve: resolve,
 );

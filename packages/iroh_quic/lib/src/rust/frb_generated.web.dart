@@ -297,6 +297,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RelayProtocolVersion dco_decode_relay_protocol_version(dynamic raw);
+
+  @protected
   RelayStatusInfo dco_decode_relay_status_info(dynamic raw);
 
   @protected
@@ -559,6 +562,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_record_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_send_stream_auto_owned_rust_opaque_flutter_rust_bridgefor_generated_rust_auto_opaque_inner_recv_stream(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RelayProtocolVersion sse_decode_relay_protocol_version(SseDeserializer deserializer);
 
   @protected
   RelayStatusInfo sse_decode_relay_status_info(SseDeserializer deserializer);
@@ -862,6 +868,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     (SendStream, RecvStream) self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_relay_protocol_version(RelayProtocolVersion self, SseSerializer serializer);
 
   @protected
   void sse_encode_relay_status_info(RelayStatusInfo self, SseSerializer serializer);

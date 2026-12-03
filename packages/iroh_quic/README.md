@@ -100,9 +100,11 @@ pass `await Iroh.init(libraryPath: '/path/to/libirohdart_ffi.so')` for any locat
 ## API surface
 
 - **Identity & addressing** - `SecretKey`, `PublicKey` / `EndpointId`, `Signature`, `EndpointAddr`,
-  `RelayUrl`, `RelayMode`, `RelayMap`.
-- **Endpoint** - `Endpoint.bind({secretKey, alpns, relayMode})`, `close`, `isClosed`, `setAlpns`,
-  `boundSockets`, `addr`, `connect`, `accept`, `acceptIncoming`.
+  `RelayUrl` (with `signatureCanonical`), `RelayMode`, `RelayMap`.
+- **Endpoint** - `Endpoint.bind({secretKey, alpns, relayMode, minRelayProtocolVersion})`, `close`,
+  `isClosed`, `setAlpns`, `boundSockets`, `addr`, `connect`, `accept`, `acceptIncoming`.
+- **Relay protocol** - `RelayProtocolVersion` (`v1`, `v2`, `v3`, `oldest`): the minimum relay
+  protocol version that an endpoint offers.
 - **Connection & streams** - `openBi`/`openUni`/`acceptBi`/`acceptUni`, datagrams
   (`sendDatagram`/`readDatagram` and the batch `sendManyDatagrams`/`readManyDatagrams`), `stats`,
   `remoteId`, `alpn`, `closed`; `SendStream` (`writeAll`/`finish`/`reset`/`setAffinity`),
@@ -114,7 +116,8 @@ pass `await Iroh.init(libraryPath: '/path/to/libirohdart_ffi.so')` for any locat
   a stream on one path; `StreamAffinity.block` and `StreamAffinity.any` stop or release it.
 - **Accept filter** - `Incoming` (`remoteAddr`, `accept`/`refuse`/`retry`/`ignore`).
 - **Reactive streams** - `Endpoint.watchAddr()`, `Endpoint.homeRelayStatus()` (`RelayStatus`
-  with `lastError` and `authDeniedReason`), `Connection.pathEvents()` (sealed `PathEvent`).
+  with `lastError`, `authDeniedReason`, and `isProtocolIncompatible`), `Connection.pathEvents()`
+  (sealed `PathEvent`).
 - **Multi-protocol routing** - `Endpoint.router()` -> `RouterBuilder.accept(alpn, handler)` ->
   `spawn()`/`Router.shutdown()`: register a Dart handler per ALPN and let iroh's `Router` dispatch.
 - **Custom address lookup** - `Endpoint.bindWithAddressLookup(resolve:)`: dial peers known only by
@@ -153,6 +156,26 @@ await send.finish();
 
 Blocked data still uses the send window of the connection, so use `StreamAffinity.block` only as a
 last resort. This is the iroh `stream_affinity_direct` example in Dart.
+
+### Require relay protocol v3
+
+From iroh 1.6, relay protocol v3 binds the handshake signature to the relay URL. Then a malicious
+relay server cannot use the signature again to disconnect the endpoint from a different relay
+server. By default, an endpoint also accepts older versions. To refuse them, set a minimum
+version, and watch for relay servers that do not support it:
+
+```dart
+final endpoint = await Endpoint.bind(minRelayProtocolVersion: RelayProtocolVersion.v3);
+endpoint.homeRelayStatus().listen((statuses) {
+  for (final relay in statuses.where((s) => s.isProtocolIncompatible)) {
+    // Retries do not fix this. Use a different relay server or a lower minimum.
+    print('${relay.url} does not support relay protocol v3: ${relay.lastError}');
+  }
+});
+```
+
+A relay server offers v3 only from iroh-relay 1.6, and only if its relay URLs are configured.
+A higher minimum also refuses the home relay servers of the peers that the endpoint connects to.
 
 Run the bundled headless example (`dart run`, no Flutter):
 

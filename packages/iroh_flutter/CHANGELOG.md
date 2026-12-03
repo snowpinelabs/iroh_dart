@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- Builds the native core against iroh 1.6.0 and exposes relay protocol v3
+  (`Endpoint.bind(minRelayProtocolVersion: RelayProtocolVersion.v3)`),
+  `RelayStatus.isProtocolIncompatible`, and `RelayUrl.signatureCanonical`; see the `iroh_quic`
+  changelog. ABI version 6.
+
 ## 1.5.0
 
 - Builds the native core against iroh 1.5.0 and exposes stream affinity

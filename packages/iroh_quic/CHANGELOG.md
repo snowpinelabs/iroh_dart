@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.0
+
+- **iroh 1.6.0:** the Rust core now builds against `iroh` / `iroh-base` / `iroh-dns` 1.6.0.
+  It has no breaking API changes. It brings relay fixes: the endpoint gives up its home relay
+  server when that server leaves the relay map. A full relay queue drops datagrams and no longer
+  stalls the other relay servers. The other dependencies of the native library are at their
+  latest compatible versions.
+- **Relay protocol v3:** new `Endpoint.bind(minRelayProtocolVersion: ...)` and the same
+  parameter of `Endpoint.bindWithAddressLookup`, with the new enum `RelayProtocolVersion`
+  (`v1`, `v2`, `v3`, and `oldest`, the default). Relay protocol v3 binds the handshake signature
+  to the relay URL. A minimum of `v3` refuses relay servers that do not support it.
+- **`RelayStatus.isProtocolIncompatible`:** `true` if the relay server supports none of the relay
+  protocol versions that the endpoint offers. Retries do not usually fix this failure.
+- **`RelayUrl.signatureCanonical`:** the canonical form of a relay URL that the relay handshake
+  signs. Different spellings of the same relay server give the same text.
+- **ABI version 6.** The FFI shapes of `endpointBind` and `RelayStatusInfo` changed, so the Dart
+  bindings refuse a native library built for ABI 5. Rebuild the native library or re-run
+  `dart run iroh_quic:setup`.
+
 ## 1.5.0
 
 - **iroh 1.5.0:** the Rust core now builds against `iroh` / `iroh-base` / `iroh-dns` 1.5.0.

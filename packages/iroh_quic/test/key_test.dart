@@ -120,6 +120,19 @@ void main() {
       expect(url.value, contains('relay.example.com'));
     });
 
+    test('signatureCanonical maps spellings of one relay to the same text (iroh 1.6)', () {
+      String? canonical(String url) => RelayUrl.parse(url).signatureCanonical;
+      expect(canonical('wss://Relay.Example.COM.:443/'), 'https://relay.example.com/');
+      expect(canonical('ws://relay.example.com:80'), 'http://relay.example.com/');
+      expect(
+        canonical('https://user:pw@relay.example.com/a?q=1#f'),
+        'https://relay.example.com/a/',
+      );
+      expect(canonical('https://relay.example.com:8443/a/'), 'https://relay.example.com:8443/a/');
+      expect(canonical('http://[0:0::1]:3340/'), 'http://[::1]:3340/');
+      expect(canonical('foo://relay.example.com/'), isNull);
+    });
+
     test('a relay URL path gets a trailing slash (iroh 1.5)', () {
       expect(
         RelayUrl.parse('https://relay.example.com/prefix').value,

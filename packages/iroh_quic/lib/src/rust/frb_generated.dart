@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1743794246;
+  int get rustContentHash => -1532037947;
 
   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
     stem: 'irohdart_ffi',
@@ -235,6 +235,7 @@ abstract class RustLibApi extends BaseApi {
     required List<Uint8List> alpns,
     required int relayModeKind,
     required List<String> customRelayUrls,
+    required RelayProtocolVersion minRelayProtocolVersion,
   });
 
   Future<Endpoint> crateApiAddressLookupEndpointBindWithAddressLookup({
@@ -242,6 +243,7 @@ abstract class RustLibApi extends BaseApi {
     required List<Uint8List> alpns,
     required int relayModeKind,
     required List<String> customRelayUrls,
+    required RelayProtocolVersion minRelayProtocolVersion,
     required FutureOr<EndpointAddrParts?> Function(Uint8List) resolve,
   });
 
@@ -270,6 +272,8 @@ abstract class RustLibApi extends BaseApi {
   });
 
   String crateApiKeyRelayUrlParse({required String url});
+
+  String? crateApiKeyRelayUrlSignatureCanonical({required String url});
 
   Future<RouterBuilder> crateApiRouterRouterBuilder({required Endpoint endpoint});
 
@@ -1684,6 +1688,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required List<Uint8List> alpns,
     required int relayModeKind,
     required List<String> customRelayUrls,
+    required RelayProtocolVersion minRelayProtocolVersion,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1693,6 +1698,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_list_prim_u_8_strict(alpns, serializer);
           sse_encode_i_32(relayModeKind, serializer);
           sse_encode_list_String(customRelayUrls, serializer);
+          sse_encode_relay_protocol_version(minRelayProtocolVersion, serializer);
           pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 51, port: port_);
         },
         codec: SseCodec(
@@ -1701,7 +1707,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiEndpointEndpointBindConstMeta,
-        argValues: [secretKey, alpns, relayModeKind, customRelayUrls],
+        argValues: [secretKey, alpns, relayModeKind, customRelayUrls, minRelayProtocolVersion],
         apiImpl: this,
       ),
     );
@@ -1709,7 +1715,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiEndpointEndpointBindConstMeta => const TaskConstMeta(
     debugName: "endpoint_bind",
-    argNames: ["secretKey", "alpns", "relayModeKind", "customRelayUrls"],
+    argNames: ["secretKey", "alpns", "relayModeKind", "customRelayUrls", "minRelayProtocolVersion"],
   );
 
   @override
@@ -1718,6 +1724,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required List<Uint8List> alpns,
     required int relayModeKind,
     required List<String> customRelayUrls,
+    required RelayProtocolVersion minRelayProtocolVersion,
     required FutureOr<EndpointAddrParts?> Function(Uint8List) resolve,
   }) {
     return handler.executeNormal(
@@ -1728,6 +1735,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_list_prim_u_8_strict(alpns, serializer);
           sse_encode_i_32(relayModeKind, serializer);
           sse_encode_list_String(customRelayUrls, serializer);
+          sse_encode_relay_protocol_version(minRelayProtocolVersion, serializer);
           sse_encode_DartFn_Inputs_list_prim_u_8_strict_Output_opt_box_autoadd_endpoint_addr_parts_AnyhowException(
             resolve,
             serializer,
@@ -1740,7 +1748,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiAddressLookupEndpointBindWithAddressLookupConstMeta,
-        argValues: [secretKey, alpns, relayModeKind, customRelayUrls, resolve],
+        argValues: [
+          secretKey,
+          alpns,
+          relayModeKind,
+          customRelayUrls,
+          minRelayProtocolVersion,
+          resolve,
+        ],
         apiImpl: this,
       ),
     );
@@ -1749,7 +1764,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiAddressLookupEndpointBindWithAddressLookupConstMeta =>
       const TaskConstMeta(
         debugName: "endpoint_bind_with_address_lookup",
-        argNames: ["secretKey", "alpns", "relayModeKind", "customRelayUrls", "resolve"],
+        argNames: [
+          "secretKey",
+          "alpns",
+          "relayModeKind",
+          "customRelayUrls",
+          "minRelayProtocolVersion",
+          "resolve",
+        ],
       );
 
   @override
@@ -2000,6 +2022,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "relay_url_parse", argNames: ["url"]);
 
   @override
+  String? crateApiKeyRelayUrlSignatureCanonical({required String url}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(url, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiKeyRelayUrlSignatureCanonicalConstMeta,
+        argValues: [url],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiKeyRelayUrlSignatureCanonicalConstMeta =>
+      const TaskConstMeta(debugName: "relay_url_signature_canonical", argNames: ["url"]);
+
+  @override
   Future<RouterBuilder> crateApiRouterRouterBuilder({required Endpoint endpoint}) {
     return handler.executeNormal(
       NormalTask(
@@ -2009,7 +2054,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             endpoint,
             serializer,
           );
-          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 64, port: port_);
+          pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65, port: port_);
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -2032,7 +2077,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 65)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
         },
         codec: SseCodec(decodeSuccessData: sse_decode_list_prim_u_8_strict, decodeErrorData: null),
         constMeta: kCrateApiKeySecretKeyGenerateConstMeta,
@@ -2052,7 +2097,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_u_8_loose(secret, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 66)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -2076,7 +2121,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_prim_u_8_loose(secret, serializer);
           sse_encode_list_prim_u_8_loose(msg, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 67)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 68)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_list_prim_u_8_strict,
@@ -2684,15 +2729,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RelayProtocolVersion dco_decode_relay_protocol_version(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return RelayProtocolVersion.values[raw as int];
+  }
+
+  @protected
   RelayStatusInfo dco_decode_relay_status_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4) throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5) throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return RelayStatusInfo(
       url: dco_decode_String(arr[0]),
       connected: dco_decode_bool(arr[1]),
       lastError: dco_decode_opt_String(arr[2]),
       authDeniedReason: dco_decode_opt_String(arr[3]),
+      protocolIncompatible: dco_decode_bool(arr[4]),
     );
   }
 
@@ -3327,17 +3379,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RelayProtocolVersion sse_decode_relay_protocol_version(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return RelayProtocolVersion.values[inner];
+  }
+
+  @protected
   RelayStatusInfo sse_decode_relay_status_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_url = sse_decode_String(deserializer);
     var var_connected = sse_decode_bool(deserializer);
     var var_lastError = sse_decode_opt_String(deserializer);
     var var_authDeniedReason = sse_decode_opt_String(deserializer);
+    var var_protocolIncompatible = sse_decode_bool(deserializer);
     return RelayStatusInfo(
       url: var_url,
       connected: var_connected,
       lastError: var_lastError,
       authDeniedReason: var_authDeniedReason,
+      protocolIncompatible: var_protocolIncompatible,
     );
   }
 
@@ -3959,12 +4020,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_relay_protocol_version(RelayProtocolVersion self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_relay_status_info(RelayStatusInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.url, serializer);
     sse_encode_bool(self.connected, serializer);
     sse_encode_opt_String(self.lastError, serializer);
     sse_encode_opt_String(self.authDeniedReason, serializer);
+    sse_encode_bool(self.protocolIncompatible, serializer);
   }
 
   @protected

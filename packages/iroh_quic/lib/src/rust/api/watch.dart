@@ -114,16 +114,25 @@ class RelayStatusInfo {
   /// Retries do not usually fix this failure.
   final String? authDeniedReason;
 
+  /// `true` if the relay server supports none of the relay protocol versions that the endpoint
+  /// offers (iroh 1.6). Retries do not usually fix this failure.
+  final bool protocolIncompatible;
+
   const RelayStatusInfo({
     required this.url,
     required this.connected,
     this.lastError,
     this.authDeniedReason,
+    required this.protocolIncompatible,
   });
 
   @override
   int get hashCode =>
-      url.hashCode ^ connected.hashCode ^ lastError.hashCode ^ authDeniedReason.hashCode;
+      url.hashCode ^
+      connected.hashCode ^
+      lastError.hashCode ^
+      authDeniedReason.hashCode ^
+      protocolIncompatible.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -133,5 +142,6 @@ class RelayStatusInfo {
           url == other.url &&
           connected == other.connected &&
           lastError == other.lastError &&
-          authDeniedReason == other.authDeniedReason;
+          authDeniedReason == other.authDeniedReason &&
+          protocolIncompatible == other.protocolIncompatible;
 }

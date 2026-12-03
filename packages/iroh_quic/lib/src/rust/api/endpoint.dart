@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'watch.dart';
 
 // These functions are ignored because they are not marked as `pub`: `map_relay_mode`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Binds a new endpoint with the `presets::N0` configuration. This preset supplies the DNS and
 /// pkarr address lookup, the relay servers, and the crypto provider.
@@ -17,6 +18,7 @@ import 'watch.dart';
 /// `relay_mode_kind` and `custom_relay_urls` replace the relay configuration. `alpns` sets the ALPN
 /// protocols that the endpoint accepts for inbound connections. If you give `secret_key`, it sets
 /// the identity of the endpoint. If you do not give it, iroh makes a random secret key.
+/// `min_relay_protocol_version` is the oldest relay protocol version that the endpoint offers.
 ///
 /// Returns an error if `relay_mode_kind` is not valid, if `secret_key` does not have 32 bytes, or
 /// if the bind fails.
@@ -25,11 +27,13 @@ Future<Endpoint> endpointBind({
   required List<Uint8List> alpns,
   required int relayModeKind,
   required List<String> customRelayUrls,
+  required RelayProtocolVersion minRelayProtocolVersion,
 }) => RustLib.instance.api.crateApiEndpointEndpointBind(
   secretKey: secretKey,
   alpns: alpns,
   relayModeKind: relayModeKind,
   customRelayUrls: customRelayUrls,
+  minRelayProtocolVersion: minRelayProtocolVersion,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Endpoint>>
@@ -87,4 +91,19 @@ abstract class Endpoint implements RustOpaqueInterface {
   /// `token` identifies the stream. The Dart subscription calls `cancel_stream` with this token.
   /// This call stops the task and drops the iroh watcher, so no resource leak occurs.
   Stream<EndpointAddrParts> watchAddr({required BigInt token});
+}
+
+/// A version of the relay protocol. The endpoint offers the versions at or above its minimum
+/// version to each relay server (iroh 1.6). The variants are in order from oldest to newest.
+enum RelayProtocolVersion {
+  /// Version 1. It is the oldest version that iroh supports.
+  v1,
+
+  /// Version 2 (iroh 0.98).
+  v2,
+
+  /// Version 3 (iroh-relay 1.6). The handshake signature also covers the relay URL. Thus a
+  /// malicious relay server cannot use the signature again to disconnect the endpoint from a
+  /// different relay server.
+  v3,
 }

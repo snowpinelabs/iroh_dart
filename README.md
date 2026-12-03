@@ -5,7 +5,7 @@ Connect devices directly to each other, by public key, from Dart and Flutter.
 [iroh](https://github.com/n0-computer/iroh) gives every device a stable identity (an ed25519 key)
 and opens encrypted QUIC connections between them. It punches through NATs when it can and falls
 back to a relay server when it can't, so the same code works on a LAN, across the internet, and
-between phones on mobile networks. This repository wraps the iroh **1.5** Rust core for Dart; it
+between phones on mobile networks. This repository wraps the iroh **1.6** Rust core for Dart; it
 does not re-implement iroh, so iroh's own docs and concepts apply directly.
 
 ## Which package do I need?
@@ -146,7 +146,8 @@ await router.shutdown();
 More: [`iroh_quic/example/iroh_quic_example.dart`](packages/iroh_quic/example/iroh_quic_example.dart)
 (headless Dart) and [`iroh_flutter/example`](packages/iroh_flutter/example) (Flutter app). The
 [`iroh_quic` README](packages/iroh_quic/README.md) lists the full API: datagrams, unidirectional
-streams, connection stats, relay status, path events, accept filters, and custom address lookup.
+streams, connection stats, relay status, the minimum relay protocol version, path events, accept
+filters, and custom address lookup.
 
 ## Contributing
 

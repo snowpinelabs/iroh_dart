@@ -10,15 +10,15 @@ wraps:
     pub: "iroh_quic"
     crate: "iroh"
     repo: "n0-computer/iroh"
-    version: "1.5.0"
-    commit: "ea3bbb6ab41fa23816d7f9e3220ab77d444435b2"
+    version: "1.6.0"
+    commit: "9432590936f1bb9b7ad6d3933d5584c0da1478fd"
     note: "P2P QUIC core (edition 2024, MSRV 1.91). A new version can change names and APIs. Examine the API after each change."
 
   iroh-base:
     crate: "iroh-base"
     repo: "n0-computer/iroh"
-    version: "1.5.0"
-    commit: "ea3bbb6ab41fa23816d7f9e3220ab77d444435b2"
+    version: "1.6.0"
+    commit: "9432590936f1bb9b7ad6d3933d5584c0da1478fd"
     note: "Identity and address types (SecretKey, PublicKey, EndpointAddr, RelayUrl)."
 
 # Codegen and native build tools that this repo pins.
@@ -41,7 +41,7 @@ tooling:
 
   melos:
     pub: "melos"
-    version: "^8.9.0"
+    version: "^8.10.2"
     note: "Monorepo task runner. Its configuration is under the `melos:` key in the root pubspec.yaml. There is no melos.yaml."
 
 # Toolchain versions that the native library build requires.

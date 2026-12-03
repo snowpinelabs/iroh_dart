@@ -68,11 +68,16 @@ final class Endpoint {
   /// [secretKey] sets the identity. If it is `null`, the endpoint makes a new random key.
   /// [alpns] are the ALPN protocols that the endpoint accepts for incoming connections.
   /// [relayMode] selects the relay servers. The default is the n0 production relay servers.
+  /// [minRelayProtocolVersion] is the oldest relay protocol version that the endpoint offers to a
+  /// relay server. The default accepts all versions. A higher minimum refuses relay servers that
+  /// do not support it, also the home relay servers of the peers that this endpoint connects to.
+  /// [RelayStatus.isProtocolIncompatible] reports such a home relay server.
   /// Throws [IrohBindException] on failure.
   static Future<Endpoint> bind({
     SecretKey? secretKey,
     List<List<int>> alpns = const <List<int>>[],
     RelayMode relayMode = RelayMode.n0Default,
+    RelayProtocolVersion minRelayProtocolVersion = RelayProtocolVersion.oldest,
   }) async {
     final (kind, customUrls) = _relayModeArgs(relayMode);
     try {
@@ -81,6 +86,7 @@ final class Endpoint {
         alpns: alpns.map(Uint8List.fromList).toList(),
         relayModeKind: kind,
         customRelayUrls: customUrls,
+        minRelayProtocolVersion: minRelayProtocolVersion._ffi,
       );
       return Endpoint._(inner);
     } on AnyhowException catch (e) {
@@ -91,13 +97,14 @@ final class Endpoint {
   /// Binds an endpoint that uses a **Dart** [resolve] callback for address lookup. This callback
   /// replaces the iroh DNS/pkarr address lookup. If you `connect` to a peer with only its
   /// [EndpointId], the endpoint calls [resolve] to find its [EndpointAddr]. Return `null` for an
-  /// unknown endpoint ID. [secretKey], [alpns], and [relayMode] have the same function as in
-  /// [bind]. Throws [IrohBindException] on failure.
+  /// unknown endpoint ID. [secretKey], [alpns], [relayMode], and [minRelayProtocolVersion] have
+  /// the same function as in [bind]. Throws [IrohBindException] on failure.
   static Future<Endpoint> bindWithAddressLookup({
     required FutureOr<EndpointAddr?> Function(EndpointId endpointId) resolve,
     SecretKey? secretKey,
     List<List<int>> alpns = const <List<int>>[],
     RelayMode relayMode = RelayMode.n0Default,
+    RelayProtocolVersion minRelayProtocolVersion = RelayProtocolVersion.oldest,
   }) async {
     final (kind, customUrls) = _relayModeArgs(relayMode);
     try {
@@ -106,6 +113,7 @@ final class Endpoint {
         alpns: alpns.map(Uint8List.fromList).toList(),
         relayModeKind: kind,
         customRelayUrls: customUrls,
+        minRelayProtocolVersion: minRelayProtocolVersion._ffi,
         resolve: (Uint8List idBytes) async {
           final addr = await resolve(PublicKey.fromBytes(idBytes));
           if (addr == null) return null;
@@ -147,6 +155,7 @@ final class Endpoint {
             connected: s.connected,
             lastError: s.lastError,
             authDeniedReason: s.authDeniedReason,
+            isProtocolIncompatible: s.protocolIncompatible,
           ),
         )
         .toList(),
@@ -212,6 +221,29 @@ final class Endpoint {
 
   /// Closes the endpoint gracefully. This stops its connections and its background tasks.
   Future<void> close() => _inner.close();
+}
+
+/// A version of the relay protocol, from oldest to newest. [Endpoint.bind] offers the versions at
+/// or above its `minRelayProtocolVersion` to each relay server.
+enum RelayProtocolVersion {
+  /// Version 1, the oldest version that iroh supports.
+  v1(ffi_ep.RelayProtocolVersion.v1),
+
+  /// Version 2 (iroh 0.98).
+  v2(ffi_ep.RelayProtocolVersion.v2),
+
+  /// Version 3 (iroh-relay 1.6). The handshake signature also covers the relay URL. Thus a
+  /// malicious relay server cannot use the signature again to disconnect the endpoint from a
+  /// different relay server. A relay server offers this version only if its relay URLs are
+  /// configured.
+  v3(ffi_ep.RelayProtocolVersion.v3);
+
+  const RelayProtocolVersion(this._ffi);
+
+  final ffi_ep.RelayProtocolVersion _ffi;
+
+  /// The oldest supported version. It is the default minimum of [Endpoint.bind].
+  static const RelayProtocolVersion oldest = v1;
 }
 
 (int, List<String>) _relayModeArgs(RelayMode mode) => switch (mode) {

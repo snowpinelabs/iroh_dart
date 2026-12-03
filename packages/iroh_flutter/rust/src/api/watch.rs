@@ -41,6 +41,9 @@ pub struct RelayStatusInfo {
     /// The reason that the relay server gave when it denied the authentication of the endpoint.
     /// Retries do not usually fix this failure.
     pub auth_denied_reason: Option<String>,
+    /// `true` if the relay server supports none of the relay protocol versions that the endpoint
+    /// offers (iroh 1.6). Retries do not usually fix this failure.
+    pub protocol_incompatible: bool,
 }
 
 /// The kind of a [`PathEventInfo`]. `Unknown` holds each variant that a future iroh version adds to

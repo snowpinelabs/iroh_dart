@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1743794246;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1532037947;
 
 // Section: executor
 
@@ -2651,6 +2651,8 @@ fn wire__crate__api__endpoint__endpoint_bind_impl(
             let api_alpns = <Vec<Vec<u8>>>::sse_decode(&mut deserializer);
             let api_relay_mode_kind = <i32>::sse_decode(&mut deserializer);
             let api_custom_relay_urls = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_min_relay_protocol_version =
+                <crate::api::endpoint::RelayProtocolVersion>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -2660,6 +2662,7 @@ fn wire__crate__api__endpoint__endpoint_bind_impl(
                             api_alpns,
                             api_relay_mode_kind,
                             api_custom_relay_urls,
+                            api_min_relay_protocol_version,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -2683,9 +2686,10 @@ fn wire__crate__api__address_lookup__endpoint_bind_with_address_lookup_impl(
 let api_alpns = <Vec<Vec<u8>>>::sse_decode(&mut deserializer);
 let api_relay_mode_kind = <i32>::sse_decode(&mut deserializer);
 let api_custom_relay_urls = <Vec<String>>::sse_decode(&mut deserializer);
+let api_min_relay_protocol_version = <crate::api::endpoint::RelayProtocolVersion>::sse_decode(&mut deserializer);
 let api_resolve = decode_DartFn_Inputs_list_prim_u_8_strict_Output_opt_box_autoadd_endpoint_addr_parts_AnyhowException(<flutter_rust_bridge::DartOpaque>::sse_decode(&mut deserializer));deserializer.end(); move |context| async move {
                     transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move || async move {
-                         let output_ok = crate::api::address_lookup::endpoint_bind_with_address_lookup(api_secret_key, api_alpns, api_relay_mode_kind, api_custom_relay_urls, api_resolve).await?;   std::result::Result::Ok(output_ok)
+                         let output_ok = crate::api::address_lookup::endpoint_bind_with_address_lookup(api_secret_key, api_alpns, api_relay_mode_kind, api_custom_relay_urls, api_min_relay_protocol_version, api_resolve).await?;   std::result::Result::Ok(output_ok)
                     })().await)
                 } })
 }
@@ -3029,6 +3033,38 @@ fn wire__crate__api__key__relay_url_parse_impl(
             transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                 (move || {
                     let output_ok = crate::api::key::relay_url_parse(api_url)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__key__relay_url_signature_canonical_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "relay_url_signature_canonical",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_url = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::key::relay_url_signature_canonical(api_url)?;
                     std::result::Result::Ok(output_ok)
                 })(),
             )
@@ -3743,6 +3779,19 @@ impl SseDecode for (SendStream, RecvStream) {
     }
 }
 
+impl SseDecode for crate::api::endpoint::RelayProtocolVersion {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::endpoint::RelayProtocolVersion::V1,
+            1 => crate::api::endpoint::RelayProtocolVersion::V2,
+            2 => crate::api::endpoint::RelayProtocolVersion::V3,
+            _ => unreachable!("Invalid variant for RelayProtocolVersion: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::watch::RelayStatusInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3750,11 +3799,13 @@ impl SseDecode for crate::api::watch::RelayStatusInfo {
         let mut var_connected = <bool>::sse_decode(deserializer);
         let mut var_lastError = <Option<String>>::sse_decode(deserializer);
         let mut var_authDeniedReason = <Option<String>>::sse_decode(deserializer);
+        let mut var_protocolIncompatible = <bool>::sse_decode(deserializer);
         return crate::api::watch::RelayStatusInfo {
             url: var_url,
             connected: var_connected,
             last_error: var_lastError,
             auth_denied_reason: var_authDeniedReason,
+            protocol_incompatible: var_protocolIncompatible,
         };
     }
 }
@@ -3919,7 +3970,7 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        64 => wire__crate__api__router__router_builder_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__router__router_builder_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3975,9 +4026,12 @@ fn pde_ffi_dispatcher_sync_impl(
         61 => wire__crate__api__key__public_key_to_z32_impl(ptr, rust_vec_len, data_len),
         62 => wire__crate__api__key__public_key_verify_impl(ptr, rust_vec_len, data_len),
         63 => wire__crate__api__key__relay_url_parse_impl(ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__key__secret_key_generate_impl(ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__key__secret_key_public_impl(ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__key__secret_key_sign_impl(ptr, rust_vec_len, data_len),
+        64 => {
+            wire__crate__api__key__relay_url_signature_canonical_impl(ptr, rust_vec_len, data_len)
+        }
+        66 => wire__crate__api__key__secret_key_generate_impl(ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__key__secret_key_public_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__key__secret_key_sign_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4208,6 +4262,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::watch::PathInfo>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::endpoint::RelayProtocolVersion {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::V1 => 0.into_dart(),
+            Self::V2 => 1.into_dart(),
+            Self::V3 => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::endpoint::RelayProtocolVersion
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::endpoint::RelayProtocolVersion>
+    for crate::api::endpoint::RelayProtocolVersion
+{
+    fn into_into_dart(self) -> crate::api::endpoint::RelayProtocolVersion {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::watch::RelayStatusInfo {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4215,6 +4291,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::watch::RelayStatusInfo {
             self.connected.into_into_dart().into_dart(),
             self.last_error.into_into_dart().into_dart(),
             self.auth_denied_reason.into_into_dart().into_dart(),
+            self.protocol_incompatible.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -4653,6 +4730,23 @@ impl SseEncode for (SendStream, RecvStream) {
     }
 }
 
+impl SseEncode for crate::api::endpoint::RelayProtocolVersion {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::endpoint::RelayProtocolVersion::V1 => 0,
+                crate::api::endpoint::RelayProtocolVersion::V2 => 1,
+                crate::api::endpoint::RelayProtocolVersion::V3 => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::watch::RelayStatusInfo {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4660,6 +4754,7 @@ impl SseEncode for crate::api::watch::RelayStatusInfo {
         <bool>::sse_encode(self.connected, serializer);
         <Option<String>>::sse_encode(self.last_error, serializer);
         <Option<String>>::sse_encode(self.auth_denied_reason, serializer);
+        <bool>::sse_encode(self.protocol_incompatible, serializer);
     }
 }
 
