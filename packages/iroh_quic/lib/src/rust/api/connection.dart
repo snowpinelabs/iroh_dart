@@ -26,6 +26,11 @@ abstract class Connection implements RustOpaqueInterface {
   /// Waits until the connection closes and returns the close reason in human-readable form.
   Future<String> closed();
 
+  /// Returns the name of the TLS key exchange group that the handshake negotiated, for example
+  /// `X25519MLKEM768` for the post-quantum hybrid key exchange, or `X25519`. Returns `None` if
+  /// iroh does not supply the handshake data.
+  String? keyExchangeGroup();
+
   /// Opens a new bidirectional stream.
   ///
   /// Note: the peer does not see the stream until the first write on the returned
@@ -133,6 +138,12 @@ abstract class SendStream implements RustOpaqueInterface {
   /// Returns the QUIC stream ID.
   BigInt id();
 
+  /// Returns the incremental flag of the stream. Returns an error if the stream is closed.
+  bool incremental();
+
+  /// Returns the priority of the stream. Returns an error if the stream is closed.
+  int priority();
+
   /// Resets the stream with the given error code. The stream stops the transmission of data
   /// that the peer did not acknowledge.
   Future<void> reset({required int errorCode});
@@ -147,6 +158,21 @@ abstract class SendStream implements RustOpaqueInterface {
   ///
   /// Returns an error if `kind` is `Sticky` and `path_id` is `None`, or if the stream is closed.
   void setAffinity({required StreamAffinityKind kind, int? pathId});
+
+  /// Sets the incremental flag of the stream (RFC 9218, section 4.2). The default is `true`.
+  ///
+  /// Incremental streams with the same priority take turns, in a round-robin sequence. The
+  /// connection sends a non-incremental stream without interleaving. When the priorities are
+  /// equal, non-incremental streams go before incremental streams, and a lower stream ID goes
+  /// first. If the stream has buffered data, the change can apply only after that data goes.
+  /// Returns an error if the stream is closed.
+  void setIncremental({required bool incremental});
+
+  /// Sets the priority of the stream. The default priority is 0. The connection sends the
+  /// buffered data of a stream with a higher priority before the data of a stream with a lower
+  /// priority. If the stream has buffered data, the change can apply only after that data goes.
+  /// Returns an error if the stream is closed.
+  void setPriority({required int priority});
 
   /// Writes all of `data` to the stream. If flow control limits the stream, the function waits
   /// until it can send.

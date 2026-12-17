@@ -52,6 +52,39 @@ final class SendStream {
       throw IrohStreamException(e.message, cause: e);
     }
   }
+
+  /// Sets the priority of this stream. The default priority is 0. The connection sends the
+  /// buffered data of a stream with a higher priority before the data of a stream with a lower
+  /// priority. If the stream has buffered data, the change can apply only after that data goes.
+  /// Many different priority values on one connection can decrease the performance.
+  ///
+  /// Throws [IrohStreamException] if the stream is closed, and [RangeError] if [priority] is not
+  /// a signed 32-bit value.
+  void setPriority(int priority) {
+    RangeError.checkValueInInterval(priority, -0x80000000, 0x7FFFFFFF, 'priority');
+    _syncStreamWrap(() => _inner.setPriority(priority: priority));
+  }
+
+  /// The priority of this stream. See [setPriority]. Throws [IrohStreamException] if the stream
+  /// is closed.
+  int get priority => _syncStreamWrap(() => _inner.priority());
+
+  /// Sets the incremental flag of this stream (RFC 9218, section 4.2). The default is `true`.
+  ///
+  /// Incremental streams that have the same priority take turns, in a round-robin sequence. Thus
+  /// they all make progress. The connection sends a non-incremental stream without interleaving,
+  /// so it completes sooner. If the priorities are equal, non-incremental streams go before
+  /// incremental streams, and a lower stream ID goes first. If the stream has buffered data, the
+  /// change can apply only after that data goes.
+  ///
+  /// For example, set `false` on the streams of a file transfer, so the files arrive one after
+  /// the other, not all at the same time. Throws [IrohStreamException] if the stream is closed.
+  void setIncremental(bool incremental) =>
+      _syncStreamWrap(() => _inner.setIncremental(incremental: incremental));
+
+  /// Whether this stream is incremental. See [setIncremental]. Throws [IrohStreamException] if
+  /// the stream is closed.
+  bool get isIncremental => _syncStreamWrap(() => _inner.incremental());
 }
 
 /// The network paths that can carry the data of a [SendStream]. Give it to
@@ -134,6 +167,14 @@ final class RecvStream {
   /// Tells the peer to stop the data on this stream, with [errorCode].
   /// Throws [IrohStreamException] on failure.
   Future<void> stop(int errorCode) => _streamWrap(() => _inner.stop(errorCode: errorCode));
+}
+
+T _syncStreamWrap<T>(T Function() body) {
+  try {
+    return body();
+  } on AnyhowException catch (e) {
+    throw IrohStreamException(e.message, cause: e);
+  }
 }
 
 Future<T> _streamWrap<T>(Future<T> Function() body) async {

@@ -89,7 +89,8 @@ class _HomePageState extends State<_HomePage> {
       setState(
         () => _status = ok
             ? 'Echo OK - ${echoed.length} bytes byte-identical.\n'
-                  'remote id: ${conn.remoteId.fmtShort()}'
+                  'remote id: ${conn.remoteId.fmtShort()}\n'
+                  'key exchange: ${conn.keyExchangeGroup}'
             : 'Echo MISMATCH!',
       );
     } on IrohException catch (e) {

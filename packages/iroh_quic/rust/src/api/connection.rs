@@ -207,6 +207,17 @@ impl Connection {
         self.inner.stable_id()
     }
 
+    /// Returns the name of the TLS key exchange group that the handshake negotiated, for example
+    /// `X25519MLKEM768` for the post-quantum hybrid key exchange, or `X25519`. Returns `None` if
+    /// iroh does not supply the handshake data.
+    #[frb(sync)]
+    pub fn key_exchange_group(&self) -> Option<String> {
+        let data = self.inner.handshake_data()?;
+        let data = data.downcast::<noq::crypto::rustls::HandshakeData>().ok()?;
+        data.negotiated_key_exchange_group
+            .map(|group| format!("{group:?}"))
+    }
+
     /// Returns a snapshot of the connection counters.
     #[frb(sync)]
     pub fn stats(&self) -> ConnStats {
@@ -424,6 +435,47 @@ impl SendStream {
             .map_err(anyhow::Error::new)
     }
 
+    /// Sets the priority of the stream. The default priority is 0. The connection sends the
+    /// buffered data of a stream with a higher priority before the data of a stream with a lower
+    /// priority. If the stream has buffered data, the change can apply only after that data goes.
+    /// Returns an error if the stream is closed.
+    #[frb(sync)]
+    pub fn set_priority(&self, priority: i32) -> Result<()> {
+        let _g = rt().enter();
+        self.control
+            .set_priority(priority)
+            .map_err(anyhow::Error::new)
+    }
+
+    /// Returns the priority of the stream. Returns an error if the stream is closed.
+    #[frb(sync)]
+    pub fn priority(&self) -> Result<i32> {
+        let _g = rt().enter();
+        self.control.priority().map_err(anyhow::Error::new)
+    }
+
+    /// Sets the incremental flag of the stream (RFC 9218, section 4.2). The default is `true`.
+    ///
+    /// Incremental streams with the same priority take turns, in a round-robin sequence. The
+    /// connection sends a non-incremental stream without interleaving. When the priorities are
+    /// equal, non-incremental streams go before incremental streams, and a lower stream ID goes
+    /// first. If the stream has buffered data, the change can apply only after that data goes.
+    /// Returns an error if the stream is closed.
+    #[frb(sync)]
+    pub fn set_incremental(&self, incremental: bool) -> Result<()> {
+        let _g = rt().enter();
+        self.control
+            .set_incremental(incremental)
+            .map_err(anyhow::Error::new)
+    }
+
+    /// Returns the incremental flag of the stream. Returns an error if the stream is closed.
+    #[frb(sync)]
+    pub fn incremental(&self) -> Result<bool> {
+        let _g = rt().enter();
+        self.control.incremental().map_err(anyhow::Error::new)
+    }
+
     /// Finishes the stream cleanly. The peer receives an end-of-data signal.
     pub async fn finish(&self) -> Result<()> {
         let inner = self.inner.clone();
@@ -524,5 +576,133 @@ impl RecvStream {
         .await
         .map_err(|e| anyhow!("stop task panicked: {e}"))??;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::endpoint::{endpoint_bind, RelayProtocolVersion};
+
+    const ALPN: &[u8] = b"irohdart/test/0";
+
+    /// Binds an endpoint without relay servers, with the given TLS setting.
+    fn bind(require_post_quantum: bool) -> crate::api::endpoint::Endpoint {
+        rt().block_on(endpoint_bind(
+            None,
+            vec![ALPN.to_vec()],
+            1,
+            vec![],
+            RelayProtocolVersion::V1,
+            require_post_quantum,
+        ))
+        .expect("bind")
+    }
+
+    /// A connected client and server. The endpoints stay in the struct, because the drop of an
+    /// endpoint closes its connections.
+    struct Pair {
+        _client_ep: crate::api::endpoint::Endpoint,
+        _server_ep: crate::api::endpoint::Endpoint,
+        client: Connection,
+        server: Connection,
+    }
+
+    /// Connects a client to a server over the loopback interface.
+    fn connect(client_pq_only: bool, server_pq_only: bool) -> Pair {
+        let server_ep = bind(server_pq_only);
+        let client_ep = bind(client_pq_only);
+        let addr = server_ep.addr();
+        let (client, server) = rt().block_on(async {
+            let (client_conn, server_conn) =
+                tokio::join!(client_ep.connect(addr, ALPN.to_vec()), server_ep.accept());
+            (
+                client_conn.expect("connect"),
+                server_conn.expect("accept").expect("server closed"),
+            )
+        });
+        Pair {
+            _client_ep: client_ep,
+            _server_ep: server_ep,
+            client,
+            server,
+        }
+    }
+
+    #[test]
+    fn default_key_exchange_is_post_quantum_hybrid() {
+        let pair = connect(false, false);
+        let (client, server) = (&pair.client, &pair.server);
+        assert_eq!(
+            client.key_exchange_group().as_deref(),
+            Some("X25519MLKEM768")
+        );
+        assert_eq!(
+            server.key_exchange_group().as_deref(),
+            Some("X25519MLKEM768")
+        );
+    }
+
+    #[test]
+    fn post_quantum_only_endpoints_connect() {
+        let pair = connect(true, true);
+        let (client, server) = (&pair.client, &pair.server);
+        assert_eq!(
+            client.key_exchange_group().as_deref(),
+            Some("X25519MLKEM768")
+        );
+        assert_eq!(
+            server.key_exchange_group().as_deref(),
+            Some("X25519MLKEM768")
+        );
+    }
+
+    #[test]
+    fn post_quantum_only_endpoint_accepts_a_default_client() {
+        // A default endpoint offers X25519MLKEM768 first, so a post-quantum-only server accepts
+        // it.
+        let pair = connect(false, true);
+        let client = &pair.client;
+        assert_eq!(
+            client.key_exchange_group().as_deref(),
+            Some("X25519MLKEM768")
+        );
+    }
+
+    #[test]
+    fn send_stream_priority_and_incremental() {
+        let pair = connect(false, false);
+        let (client, server) = (&pair.client, &pair.server);
+        let send = rt().block_on(client.open_uni()).expect("open_uni");
+        assert_eq!(send.priority().unwrap(), 0);
+        assert!(send.incremental().unwrap());
+        send.set_priority(7).unwrap();
+        send.set_incremental(false).unwrap();
+        assert_eq!(send.priority().unwrap(), 7);
+        assert!(!send.incremental().unwrap());
+        send.set_priority(-3).unwrap();
+        send.set_incremental(true).unwrap();
+        assert_eq!(send.priority().unwrap(), -3);
+        assert!(send.incremental().unwrap());
+        // The calls return an error after the stream is finished and the peer acknowledges all
+        // its data.
+        rt().block_on(async {
+            send.write_all(b"done".to_vec()).await.expect("write_all");
+            send.finish().await.expect("finish");
+            let recv = server.accept_uni().await.expect("accept_uni");
+            assert_eq!(recv.read_to_end(16).await.expect("read_to_end"), b"done");
+            let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+            while send.priority().is_ok() {
+                assert!(
+                    tokio::time::Instant::now() < deadline,
+                    "the stream did not close"
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+            }
+        });
+        assert!(send.set_priority(1).is_err());
+        assert!(send.priority().is_err());
+        assert!(send.set_incremental(false).is_err());
+        assert!(send.incremental().is_err());
     }
 }

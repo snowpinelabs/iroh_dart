@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0
+
+- Builds the native core against iroh 1.7.0 with post-quantum TLS (X25519MLKEM768) on by default,
+  and exposes `Endpoint.bind(requirePostQuantum: true)`, `Connection.keyExchangeGroup` /
+  `isPostQuantum`, and stream scheduling (`SendStream.setPriority`, `setIncremental`); see the
+  `iroh_quic` changelog. ABI version 7.
+
 ## 1.6.0
 
 - Builds the native core against iroh 1.6.0 and exposes relay protocol v3

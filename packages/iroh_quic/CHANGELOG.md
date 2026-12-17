@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.7.0
+
+- **iroh 1.7.0:** the Rust core now builds against `iroh` / `iroh-base` / `iroh-dns` 1.7.0 and
+  `noq` 1.7.0. It has no breaking API changes. It brings fixes: a 0-RTT connection that never
+  completes its handshake no longer becomes a connection on the server, the initial congestion
+  window goes out in one burst before the first round-trip sample, and a handshake that is
+  rejected after the first packet now sends a close to the peer.
+- **Post-quantum TLS by default.** The crate now uses the iroh `tls-ring-ml-kem` feature. Each
+  endpoint offers the post-quantum hybrid key exchange X25519MLKEM768 first, so two endpoints on
+  iroh 1.7 use it without configuration. Peers before iroh 1.7 still connect with a classical key
+  exchange. The ML-KEM code is pure Rust, so the native build needs no extra toolchain.
+- **`requirePostQuantum`:** new option of `Endpoint.bind` and `Endpoint.bindWithAddressLookup`.
+  With `true`, each TLS handshake of the endpoint must use X25519MLKEM768: connections to other
+  endpoints, relay servers, and the address lookup service. Peers before iroh 1.7 then cannot
+  connect. The n0 relay servers and address lookup service support it.
+- **`Connection.keyExchangeGroup` and `Connection.isPostQuantum`** show the TLS key exchange that
+  the handshake negotiated, for example `X25519MLKEM768`.
+- **Stream scheduling** (noq 1.6, RFC 9218): new `SendStream.setPriority` / `priority` and
+  `SendStream.setIncremental` / `isIncremental`. Streams with a higher priority go first. Within a
+  priority, non-incremental streams are sent one after the other, and incremental streams (the
+  default) take turns. Like `setAffinity`, these calls do not wait for a `writeAll` in progress.
+- **ABI version 7.** The FFI shapes of `endpointBind` and `endpointBindWithAddressLookup`
+  changed, so the Dart bindings refuse a native library built for ABI 6. Rebuild the native
+  library or re-run `dart run iroh_quic:setup`.
+
 ## 1.6.0
 
 - **iroh 1.6.0:** the Rust core now builds against `iroh` / `iroh-base` / `iroh-dns` 1.6.0.
