@@ -17,6 +17,17 @@ final class Connection {
   /// An identifier for this connection. It does not change while the process runs.
   int get stableId => _inner.stableId().toInt();
 
+  /// The name of the TLS key exchange group that the handshake of this connection negotiated.
+  ///
+  /// It is `X25519MLKEM768` if the connection uses the post-quantum hybrid key exchange. Since
+  /// iroh 1.7, two endpoints use it by default. A classical key exchange gives a name such as
+  /// `X25519`. It is `null` if iroh does not supply the handshake data.
+  String? get keyExchangeGroup => _inner.keyExchangeGroup();
+
+  /// Whether the handshake of this connection used the post-quantum hybrid key exchange
+  /// X25519MLKEM768. See [keyExchangeGroup].
+  bool get isPostQuantum => keyExchangeGroup == 'X25519MLKEM768';
+
   /// Returns the current values of the connection counters.
   ConnectionStats get stats {
     final s = _inner.stats();

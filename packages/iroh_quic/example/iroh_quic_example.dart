@@ -36,6 +36,7 @@ Future<void> main() async {
 
   print('server id: ${server.addr.id.toZ32()}');
   print('echo: "$echoed"');
+  print('key exchange: ${conn.keyExchangeGroup}');
   if (echoed != 'hello jam') {
     throw StateError('echo mismatch: "$echoed"');
   }

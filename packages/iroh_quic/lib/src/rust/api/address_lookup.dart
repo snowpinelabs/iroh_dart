@@ -28,6 +28,7 @@ Future<Endpoint> endpointBindWithAddressLookup({
   required int relayModeKind,
   required List<String> customRelayUrls,
   required RelayProtocolVersion minRelayProtocolVersion,
+  required bool requirePostQuantum,
   required FutureOr<EndpointAddrParts?> Function(Uint8List) resolve,
 }) => RustLib.instance.api.crateApiAddressLookupEndpointBindWithAddressLookup(
   secretKey: secretKey,
@@ -35,5 +36,6 @@ Future<Endpoint> endpointBindWithAddressLookup({
   relayModeKind: relayModeKind,
   customRelayUrls: customRelayUrls,
   minRelayProtocolVersion: minRelayProtocolVersion,
+  requirePostQuantum: requirePostQuantum,
   resolve: resolve,
 );

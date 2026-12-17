@@ -4,7 +4,7 @@
 # `libirohdart_ffi.a`, `.dylib`, `.so`, and `.dll`. The loader and the installer find the native
 # library by this name.
 name = "irohdart_ffi"
-version = "1.6.0"
+version = "1.7.0"
 edition = "2021"
 publish = false
 rust-version = "1.91"
@@ -26,10 +26,12 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 flutter_rust_bridge = "=2.13.0"
 # This crate depends on the `iroh` crate directly. `default-features = false` removes
 # `fast-apple-datapath`, which uses a private Apple API and is a risk for App Store review.
-# It also removes `metrics` and `portmapper`. The `tls-ring` feature supplies the rustls crypto
-# provider, so the Dart API does not show it.
-iroh = { version = "1.6.0", default-features = false, features = ["tls-ring"] }
-iroh-base = "1.6.0"
+# It also removes `metrics` and `portmapper`. The `tls-ring-ml-kem` feature supplies the rustls
+# crypto provider, so the Dart API does not show it. This feature is the iroh default since 1.7.
+# It adds the post-quantum hybrid key exchange X25519MLKEM768 in front of the `ring` key exchange
+# groups. The ML-KEM part is pure Rust, so the cross-compilation needs no C toolchain for it.
+iroh = { version = "1.7.0", default-features = false, features = ["tls-ring-ml-kem"] }
+iroh-base = "1.7.0"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 # `futures::StreamExt` reads the watcher streams and the path event stream.
 futures = "0.3"
@@ -45,8 +47,11 @@ postcard = { version = "1", features = ["use-std"] }
 bytes = "1"
 # `SendStream::set_affinity` takes a `noq::StreamAffinity`. iroh does not export this type, so the
 # crate uses `noq` directly. The version is equal to the `noq` version of iroh, so the build has
-# only one copy of `noq`. `default-features = false` adds no features to the features of iroh.
-noq = { version = "1.6.0", default-features = false }
+# only one copy of `noq`. The crate also uses `noq::crypto::rustls::HandshakeData` (the negotiated
+# key exchange group), `noq::crypto::rustls::X25519MLKEM768`, and `noq::rustls` (the post-quantum
+# crypto provider). `default-features = false` and the feature list add no features to the
+# features that iroh enables with `tls-ring-ml-kem`.
+noq = { version = "1.7.0", default-features = false, features = ["rustls", "ring", "ring-ml-kem"] }
 
 # Android bootstrap (`src/android.rs`). iroh reads the system DNS servers, the network state, and
 # the TLS trust store through JNI. JNI needs the `JavaVM` and the `Context` of the app before the
@@ -55,7 +60,7 @@ noq = { version = "1.6.0", default-features = false }
 # fills the `ndk-context` instance that `netdev` and `hickory` also use.
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.22"
-iroh-dns = "1.6.0"
+iroh-dns = "1.7.0"
 rustls-platform-verifier = "0.7"
 
 # Dev builds contain no debug information. `cargo test` and a local `cargo build` use these builds.

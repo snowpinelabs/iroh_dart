@@ -2,16 +2,19 @@
 //!
 //! `Endpoint` is an opaque handle because it owns iroh runtime resources: sockets, tokio tasks,
 //! and relay connections. [`endpoint_bind`] hides `Endpoint::builder(presets::N0)` and the rustls
-//! crypto provider from Dart. The `tls-ring` feature supplies that crypto provider. Each async
-//! operation runs on the shared tokio runtime (`crate::runtime::rt`).
+//! crypto provider from Dart. The `tls-ring-ml-kem` feature supplies that crypto provider. It
+//! offers the post-quantum hybrid key exchange X25519MLKEM768 first. Each async operation runs on
+//! the shared tokio runtime (`crate::runtime::rt`).
 
 use std::str::FromStr;
+use std::sync::Arc;
 
 use anyhow::{anyhow, Result};
 use flutter_rust_bridge::frb;
 use futures::StreamExt;
-use iroh::endpoint::presets;
+use iroh::endpoint::{presets, Builder};
 use iroh::{Endpoint as IrohEndpoint, RelayMode, RelayUrl, SecretKey, Watcher};
+use noq::rustls::crypto::CryptoProvider;
 
 use crate::api::connection::{Connection, Incoming};
 use crate::api::key::{build_endpoint_addr, parts_from_endpoint_addr, to_arr32, EndpointAddrParts};
@@ -68,6 +71,31 @@ impl From<RelayProtocolVersion> for iroh::RelayProtocolVersion {
     }
 }
 
+/// Returns a crypto provider that offers only the post-quantum hybrid key exchange
+/// X25519MLKEM768. The other parts of the provider are the same as the `ring` default provider.
+///
+/// rustls 0.23.48 deprecates the `ring` default provider, because its key exchange groups are not
+/// post-quantum. This function replaces these groups, so the deprecation does not apply. iroh-relay
+/// 1.7 makes its default provider from the same function.
+#[allow(deprecated)]
+fn post_quantum_only_provider() -> Arc<CryptoProvider> {
+    Arc::new(CryptoProvider {
+        kx_groups: vec![noq::crypto::rustls::X25519MLKEM768],
+        ..noq::rustls::crypto::ring::default_provider()
+    })
+}
+
+/// Sets the crypto provider of `builder` to [`post_quantum_only_provider`] if
+/// `require_post_quantum` is `true`. Call this function after the preset, because a preset sets
+/// the crypto provider again.
+pub(crate) fn apply_post_quantum(builder: Builder, require_post_quantum: bool) -> Builder {
+    if require_post_quantum {
+        builder.crypto_provider(post_quantum_only_provider())
+    } else {
+        builder
+    }
+}
+
 /// Binds a new endpoint with the `presets::N0` configuration. This preset supplies the DNS and
 /// pkarr address lookup, the relay servers, and the crypto provider.
 ///
@@ -75,6 +103,10 @@ impl From<RelayProtocolVersion> for iroh::RelayProtocolVersion {
 /// protocols that the endpoint accepts for inbound connections. If you give `secret_key`, it sets
 /// the identity of the endpoint. If you do not give it, iroh makes a random secret key.
 /// `min_relay_protocol_version` is the oldest relay protocol version that the endpoint offers.
+/// The endpoint always offers the post-quantum hybrid key exchange X25519MLKEM768 first. If
+/// `require_post_quantum` is `true`, each TLS handshake of the endpoint must use it. This applies
+/// to the connections to other endpoints, and also to the relay servers and the other HTTPS
+/// services. A handshake with a peer that does not support X25519MLKEM768 then fails.
 ///
 /// Returns an error if `relay_mode_kind` is not valid, if `secret_key` does not have 32 bytes, or
 /// if the bind fails.
@@ -85,6 +117,7 @@ pub async fn endpoint_bind(
     relay_mode_kind: i32,
     custom_relay_urls: Vec<String>,
     min_relay_protocol_version: RelayProtocolVersion,
+    require_post_quantum: bool,
 ) -> Result<Endpoint> {
     let relay_mode = map_relay_mode(relay_mode_kind, custom_relay_urls)?;
     let sk = match secret_key {
@@ -93,10 +126,11 @@ pub async fn endpoint_bind(
     };
     let inner = rt()
         .spawn(async move {
-            let mut builder = IrohEndpoint::builder(presets::N0)
+            let builder = IrohEndpoint::builder(presets::N0)
                 .relay_mode(relay_mode)
                 .min_relay_protocol_version(min_relay_protocol_version.into())
                 .alpns(alpns);
+            let mut builder = apply_post_quantum(builder, require_post_quantum);
             if let Some(sk) = sk {
                 builder = builder.secret_key(sk);
             }
@@ -253,5 +287,32 @@ impl Endpoint {
         // The task returns a `JoinError` only if it panics. The close is best-effort, so the
         // function ignores this error.
         let _ = rt().spawn(async move { inner.close().await }).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relay_protocol_versions_cover_iroh() {
+        // A new iroh relay protocol version makes this test fail. Then add the version to
+        // `RelayProtocolVersion` and to the Dart wrapper.
+        assert_eq!(iroh::RelayProtocolVersion::ALL.len(), 3);
+        assert_eq!(
+            iroh::RelayProtocolVersion::from(RelayProtocolVersion::V1),
+            iroh::RelayProtocolVersion::OLDEST
+        );
+        assert_eq!(
+            iroh::RelayProtocolVersion::from(RelayProtocolVersion::V3),
+            iroh::RelayProtocolVersion::V3
+        );
+    }
+
+    #[test]
+    fn post_quantum_only_provider_offers_only_x25519mlkem768() {
+        let provider = post_quantum_only_provider();
+        let groups: Vec<_> = provider.kx_groups.iter().map(|g| g.name()).collect();
+        assert_eq!(groups, vec![noq::rustls::NamedGroup::X25519MLKEM768]);
     }
 }

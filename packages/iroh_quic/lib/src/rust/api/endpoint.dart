@@ -9,7 +9,7 @@ import 'key.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'watch.dart';
 
-// These functions are ignored because they are not marked as `pub`: `map_relay_mode`
+// These functions are ignored because they are not marked as `pub`: `apply_post_quantum`, `map_relay_mode`, `post_quantum_only_provider`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 /// Binds a new endpoint with the `presets::N0` configuration. This preset supplies the DNS and
@@ -19,6 +19,10 @@ import 'watch.dart';
 /// protocols that the endpoint accepts for inbound connections. If you give `secret_key`, it sets
 /// the identity of the endpoint. If you do not give it, iroh makes a random secret key.
 /// `min_relay_protocol_version` is the oldest relay protocol version that the endpoint offers.
+/// The endpoint always offers the post-quantum hybrid key exchange X25519MLKEM768 first. If
+/// `require_post_quantum` is `true`, each TLS handshake of the endpoint must use it. This applies
+/// to the connections to other endpoints, and also to the relay servers and the other HTTPS
+/// services. A handshake with a peer that does not support X25519MLKEM768 then fails.
 ///
 /// Returns an error if `relay_mode_kind` is not valid, if `secret_key` does not have 32 bytes, or
 /// if the bind fails.
@@ -28,12 +32,14 @@ Future<Endpoint> endpointBind({
   required int relayModeKind,
   required List<String> customRelayUrls,
   required RelayProtocolVersion minRelayProtocolVersion,
+  required bool requirePostQuantum,
 }) => RustLib.instance.api.crateApiEndpointEndpointBind(
   secretKey: secretKey,
   alpns: alpns,
   relayModeKind: relayModeKind,
   customRelayUrls: customRelayUrls,
   minRelayProtocolVersion: minRelayProtocolVersion,
+  requirePostQuantum: requirePostQuantum,
 );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Endpoint>>

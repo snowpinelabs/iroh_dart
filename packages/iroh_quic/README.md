@@ -101,14 +101,22 @@ pass `await Iroh.init(libraryPath: '/path/to/libirohdart_ffi.so')` for any locat
 
 - **Identity & addressing** - `SecretKey`, `PublicKey` / `EndpointId`, `Signature`, `EndpointAddr`,
   `RelayUrl` (with `signatureCanonical`), `RelayMode`, `RelayMap`.
-- **Endpoint** - `Endpoint.bind({secretKey, alpns, relayMode, minRelayProtocolVersion})`, `close`,
-  `isClosed`, `setAlpns`, `boundSockets`, `addr`, `connect`, `accept`, `acceptIncoming`.
+- **Endpoint** - `Endpoint.bind({secretKey, alpns, relayMode, minRelayProtocolVersion,
+  requirePostQuantum})`, `close`, `isClosed`, `setAlpns`, `boundSockets`, `addr`, `connect`,
+  `accept`, `acceptIncoming`.
+- **Post-quantum TLS** - every endpoint offers the hybrid key exchange X25519MLKEM768 first;
+  `requirePostQuantum: true` refuses classical-only peers. `Connection.keyExchangeGroup` and
+  `Connection.isPostQuantum` report what the handshake negotiated.
 - **Relay protocol** - `RelayProtocolVersion` (`v1`, `v2`, `v3`, `oldest`): the minimum relay
   protocol version that an endpoint offers.
 - **Connection & streams** - `openBi`/`openUni`/`acceptBi`/`acceptUni`, datagrams
   (`sendDatagram`/`readDatagram` and the batch `sendManyDatagrams`/`readManyDatagrams`), `stats`,
-  `remoteId`, `alpn`, `closed`; `SendStream` (`writeAll`/`finish`/`reset`/`setAffinity`),
-  `RecvStream` (`read`/`readExact`/`readToEnd`/`stop`).
+  `remoteId`, `alpn`, `keyExchangeGroup`/`isPostQuantum`, `closed`; `SendStream`
+  (`writeAll`/`finish`/`reset`/`setAffinity`/`setPriority`/`setIncremental`), `RecvStream`
+  (`read`/`readExact`/`readToEnd`/`stop`).
+- **Stream scheduling** - `SendStream.setPriority(int)` and `setIncremental(bool)` (RFC 9218):
+  higher priority goes first; within a priority, non-incremental streams are sent one after the
+  other, incremental streams take turns.
 - **Network paths** - `Connection.paths` (a snapshot of `PathInfo`: `id`, `remoteAddr`, `isIp`,
   `isRelay`, `isSelected`, `rtt`), `Connection.pathsStream()`, and the wait helpers
   `waitAnyPath`/`waitNoPath`/`waitPathClosed`.
@@ -176,6 +184,34 @@ endpoint.homeRelayStatus().listen((statuses) {
 
 A relay server offers v3 only from iroh-relay 1.6, and only if its relay URLs are configured.
 A higher minimum also refuses the home relay servers of the peers that the endpoint connects to.
+
+### Post-quantum key exchange
+
+From iroh 1.7, endpoints offer the post-quantum hybrid TLS key exchange X25519MLKEM768 first, so
+two current endpoints use it without configuration. To refuse a classical key exchange, bind with
+`requirePostQuantum: true`. This applies to every TLS connection of the endpoint: other endpoints,
+relay servers, and the address lookup service. Peers before iroh 1.7 then cannot connect.
+
+```dart
+final endpoint = await Endpoint.bind(requirePostQuantum: true);
+final conn = await endpoint.connect(addr, alpn);
+print(conn.keyExchangeGroup); // X25519MLKEM768
+assert(conn.isPostQuantum);
+```
+
+### Stream priority and incremental scheduling
+
+```dart
+final (control, _) = await conn.openBi();
+control.setPriority(10); // Control messages go before the bulk data.
+
+for (final file in files) {
+  final send = await conn.openUni();
+  send.setIncremental(false); // Send each file in one piece, not interleaved with the others.
+  await send.writeAll(file);
+  await send.finish();
+}
+```
 
 Run the bundled headless example (`dart run`, no Flutter):
 

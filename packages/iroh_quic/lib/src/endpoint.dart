@@ -72,12 +72,20 @@ final class Endpoint {
   /// relay server. The default accepts all versions. A higher minimum refuses relay servers that
   /// do not support it, also the home relay servers of the peers that this endpoint connects to.
   /// [RelayStatus.isProtocolIncompatible] reports such a home relay server.
+  ///
+  /// The endpoint always offers the post-quantum hybrid TLS key exchange X25519MLKEM768 first.
+  /// If [requirePostQuantum] is `true`, each TLS handshake of the endpoint must use it. This
+  /// applies to the connections to other endpoints, and also to the relay servers and other HTTPS
+  /// services, for example the address lookup service. A handshake with a peer that does not
+  /// support X25519MLKEM768 then fails. Endpoints before iroh 1.7 do not support it by default.
+  ///
   /// Throws [IrohBindException] on failure.
   static Future<Endpoint> bind({
     SecretKey? secretKey,
     List<List<int>> alpns = const <List<int>>[],
     RelayMode relayMode = RelayMode.n0Default,
     RelayProtocolVersion minRelayProtocolVersion = RelayProtocolVersion.oldest,
+    bool requirePostQuantum = false,
   }) async {
     final (kind, customUrls) = _relayModeArgs(relayMode);
     try {
@@ -87,6 +95,7 @@ final class Endpoint {
         relayModeKind: kind,
         customRelayUrls: customUrls,
         minRelayProtocolVersion: minRelayProtocolVersion._ffi,
+        requirePostQuantum: requirePostQuantum,
       );
       return Endpoint._(inner);
     } on AnyhowException catch (e) {
@@ -97,14 +106,16 @@ final class Endpoint {
   /// Binds an endpoint that uses a **Dart** [resolve] callback for address lookup. This callback
   /// replaces the iroh DNS/pkarr address lookup. If you `connect` to a peer with only its
   /// [EndpointId], the endpoint calls [resolve] to find its [EndpointAddr]. Return `null` for an
-  /// unknown endpoint ID. [secretKey], [alpns], [relayMode], and [minRelayProtocolVersion] have
-  /// the same function as in [bind]. Throws [IrohBindException] on failure.
+  /// unknown endpoint ID. [secretKey], [alpns], [relayMode], [minRelayProtocolVersion], and
+  /// [requirePostQuantum] have the same function as in [bind]. Throws [IrohBindException] on
+  /// failure.
   static Future<Endpoint> bindWithAddressLookup({
     required FutureOr<EndpointAddr?> Function(EndpointId endpointId) resolve,
     SecretKey? secretKey,
     List<List<int>> alpns = const <List<int>>[],
     RelayMode relayMode = RelayMode.n0Default,
     RelayProtocolVersion minRelayProtocolVersion = RelayProtocolVersion.oldest,
+    bool requirePostQuantum = false,
   }) async {
     final (kind, customUrls) = _relayModeArgs(relayMode);
     try {
@@ -114,6 +125,7 @@ final class Endpoint {
         relayModeKind: kind,
         customRelayUrls: customUrls,
         minRelayProtocolVersion: minRelayProtocolVersion._ffi,
+        requirePostQuantum: requirePostQuantum,
         resolve: (Uint8List idBytes) async {
           final addr = await resolve(PublicKey.fromBytes(idBytes));
           if (addr == null) return null;
